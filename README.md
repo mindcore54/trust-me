@@ -5,15 +5,15 @@ Party game *mobile-first* de engaño social y estrategia psicológica basado en 
 ## Características principales
 
 - **Negación plausible:** Sin tablas públicas por ronda ni fugas por puntaje privado. Al cierre de cada ronda solo se anuncia el clima global anónimo de la mesa.
-- **Dirección de arte editorial:**
-  - Tipografía **Fraunces** (serif display) + **DM Sans** (`tabular-nums`) sobre superficies de papel marfil y tinta cálida.
-  - Iluminación ambiental suave y grano fino de papel que evoluciona sutilmente en cada ronda hasta abrir la bóveda del **Juicio Final** en modo obsidiana y champagne dorado.
-  - Animaciones fluidas de entrada y controles flotantes de sonido + pantalla completa en la esquina superior derecha.
+- **Diseño móvil lúdico y pulido:**
+  - Tipografía **Fredoka** + **Nunito**, tarjetas elevadas, botones 3D táctiles, avatares con emojis únicos y paleta vibrante pero equilibrada que evoluciona por ronda.
+  - Animaciones fluidas, contador regresivo de traiciones, confeti y podio en el **Juicio Final**.
+  - Controles flotantes de sonido y pantalla completa en la esquina superior derecha.
 - **Blindaje Anti-Espías (visual y auditivo):**
   - Cortina neutral entre turnos (*"Pasa el teléfono a..."*).
   - Botones **CONFÍO** y **TRAICIONO** apilados verticalmente a la derecha de cada tarjeta para eliminar movimientos laterales delatores del pulgar.
-  - Selección en tono oscuro neutro idéntico (`bg-stone-900 text-stone-50`) para evitar delación cromática por reflejo de pantalla.
-  - Motor de sonido Web Audio táctil donde **CONFÍO** y **TRAICIONO** emiten exactamente el mismo clic neutro para impedir delación por oído.
+  - Selección en tono oscuro neutro idéntico (`bg-ink text-white` hundido) para evitar delación cromática por reflejo de pantalla.
+  - Motor de sonido Web Audio sintetizado donde **CONFÍO** y **TRAICIONO** emiten exactamente el mismo sonido y vibración neutra.
   - Layout adaptado a `100dvh` sin scroll durante la votación (3 a 5 rivales).
 - **Economía en 5 rondas:**
   - **Rondas 1–4 (Dilema Clásico):** Confianza mutua `+3/+3`, Traición solitaria `+5/-3`, Traición mutua `-1/-1`.

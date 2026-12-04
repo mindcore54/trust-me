@@ -1,35 +1,34 @@
 /**
- * Subtle Web Audio API synthesizer for "Confía en Mí".
+ * Playful, polished Web Audio sound kit for "Confía en Mí" (no audio files needed).
  *
- * Anti-Spy Audio Guarantee:
- * Both TRUST and BETRAY votes MUST invoke the exact same `playVoteTap()` sound
- * with zero pitch/timbre difference so no one at the table can eavesdrop by ear.
+ * Anti-spy guarantee: TRUST and BETRAY both call `playVoteTap()` — the exact same
+ * sound and haptic — so nobody at the table can tell a vote apart by ear.
  */
 
 const STORAGE_KEY = 'trustme_sound_enabled';
 
 let audioCtx = null;
+let master = null;
 let enabled = true;
 
 try {
   const saved = window.localStorage.getItem(STORAGE_KEY);
   if (saved !== null) enabled = saved === 'true';
 } catch {
-  // Ignore storage restrictions
+  // Storage unavailable
 }
 
-function getContext() {
+function ctx() {
   if (typeof window === 'undefined') return null;
-  const AudioContextCtor =
-    window.AudioContext || window.webkitAudioContext || null;
-  if (!AudioContextCtor) return null;
-
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+  if (!Ctor) return null;
   if (!audioCtx) {
-    audioCtx = new AudioContextCtor();
+    audioCtx = new Ctor();
+    master = audioCtx.createGain();
+    master.gain.value = 0.9;
+    master.connect(audioCtx.destination);
   }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   return audioCtx;
 }
 
@@ -42,163 +41,164 @@ export function setSoundEnabled(value) {
   try {
     window.localStorage.setItem(STORAGE_KEY, String(enabled));
   } catch {
-    // Ignore storage restrictions
+    // Storage unavailable
   }
-  if (enabled) {
-    playTap();
+  if (enabled) playTap();
+}
+
+function buzz(ms) {
+  if (!enabled) return;
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    // Vibration unsupported
   }
 }
 
-function playTone({
-  freq = 440,
-  endFreq = null,
+function tone({
+  freq,
+  to = null,
   type = 'sine',
-  duration = 0.08,
-  gain = 0.08,
-  delay = 0,
-  attack = 0.006,
+  dur = 0.1,
+  gain = 0.12,
+  at = 0,
+  attack = 0.005,
 }) {
   if (!enabled) return;
-  const ctx = getContext();
-  if (!ctx) return;
-
-  const now = ctx.currentTime + delay;
-  const osc = ctx.createOscillator();
-  const amp = ctx.createGain();
-
+  const c = ctx();
+  if (!c) return;
+  const t = c.currentTime + at;
+  const osc = c.createOscillator();
+  const amp = c.createGain();
   osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-  if (endFreq !== null) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-  }
-
-  amp.gain.setValueAtTime(0.0001, now);
-  amp.gain.linearRampToValueAtTime(gain, now + attack);
-  amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
+  osc.frequency.setValueAtTime(freq, t);
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+  amp.gain.setValueAtTime(0.0001, t);
+  amp.gain.linearRampToValueAtTime(gain, t + attack);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   osc.connect(amp);
-  amp.connect(ctx.destination);
-
-  osc.start(now);
-  osc.stop(now + duration + 0.02);
+  amp.connect(master);
+  osc.start(t);
+  osc.stop(t + dur + 0.03);
 }
 
-function playFilteredNoise({ duration = 0.09, gain = 0.035, filterFreq = 1200, delay = 0 }) {
+function whoosh({ dur = 0.25, gain = 0.06, from = 500, to = 3200, at = 0 }) {
   if (!enabled) return;
-  const ctx = getContext();
-  if (!ctx) return;
-
-  const now = ctx.currentTime + delay;
-  const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-  }
-
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-
-  const filter = ctx.createBiquadFilter();
+  const c = ctx();
+  if (!c) return;
+  const t = c.currentTime + at;
+  const len = Math.floor(c.sampleRate * dur);
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const filter = c.createBiquadFilter();
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(filterFreq, now);
-  filter.Q.setValueAtTime(1.2, now);
-
-  const amp = ctx.createGain();
-  amp.gain.setValueAtTime(0.0001, now);
-  amp.gain.linearRampToValueAtTime(gain, now + 0.012);
-  amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-  source.connect(filter);
+  filter.Q.value = 1.4;
+  filter.frequency.setValueAtTime(from, t);
+  filter.frequency.exponentialRampToValueAtTime(to, t + dur);
+  const amp = c.createGain();
+  amp.gain.setValueAtTime(0.0001, t);
+  amp.gain.linearRampToValueAtTime(gain, t + dur * 0.35);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(filter);
   filter.connect(amp);
-  amp.connect(ctx.destination);
-
-  source.start(now);
+  amp.connect(master);
+  src.start(t);
 }
 
-/** Crisp ceramic/wooden tactile tap for UI controls */
+const seq = (notes, { type = 'triangle', step = 0.08, dur = 0.16, gain = 0.1 } = {}) =>
+  notes.forEach((f, i) => tone({ freq: f, type, dur, gain, at: i * step }));
+
+/** Generic bubbly UI pop */
 export function playTap() {
-  playTone({ freq: 520, endFreq: 320, type: 'triangle', duration: 0.045, gain: 0.055, attack: 0.003 });
+  tone({ freq: 520, to: 860, type: 'sine', dur: 0.07, gain: 0.12 });
 }
 
-/**
- * Anti-spy neutral vote click — identical for both CONFÍO and TRAICIONO.
- */
+/** Neutral vote pop — IDENTICAL for CONFÍO and TRAICIONO */
 export function playVoteTap() {
-  playTone({ freq: 420, endFreq: 290, type: 'triangle', duration: 0.04, gain: 0.05, attack: 0.003 });
+  tone({ freq: 440, to: 720, type: 'sine', dur: 0.06, gain: 0.12 });
+  buzz(8);
 }
 
-/** Warm wooden pluck when adding a player */
 export function playAddPlayer() {
-  playTone({ freq: 392, type: 'sine', duration: 0.11, gain: 0.06, delay: 0 });
-  playTone({ freq: 523.25, type: 'sine', duration: 0.14, gain: 0.055, delay: 0.045 });
+  tone({ freq: 660, type: 'triangle', dur: 0.08, gain: 0.1 });
+  tone({ freq: 990, type: 'triangle', dur: 0.12, gain: 0.1, at: 0.06 });
 }
 
-/** Soft muted descending pluck when removing a player */
 export function playRemovePlayer() {
-  playTone({ freq: 340, endFreq: 230, type: 'triangle', duration: 0.09, gain: 0.045 });
+  tone({ freq: 560, to: 260, type: 'sine', dur: 0.14, gain: 0.11 });
 }
 
-/** Paper-card veil lift when a player reveals their secret screen */
+/** Card flip + sparkle when a player reveals their private screen */
 export function playReveal() {
-  playFilteredNoise({ duration: 0.11, gain: 0.032, filterFreq: 1450 });
-  playTone({ freq: 330, type: 'sine', duration: 0.16, gain: 0.045, delay: 0.02 });
-  playTone({ freq: 493.88, type: 'sine', duration: 0.22, gain: 0.045, delay: 0.07 });
+  whoosh({ dur: 0.22, gain: 0.05 });
+  tone({ freq: 1318.5, type: 'triangle', dur: 0.12, gain: 0.06, at: 0.12 });
+  tone({ freq: 1760, type: 'triangle', dur: 0.18, gain: 0.05, at: 0.18 });
 }
 
-/** Sealed-envelope double thud + chime when locking in votes */
+/** Coin-style double chime when sealing votes */
 export function playConfirm() {
-  playTone({ freq: 190, endFreq: 110, type: 'sine', duration: 0.08, gain: 0.07, attack: 0.004 });
-  playTone({ freq: 440, type: 'triangle', duration: 0.14, gain: 0.045, delay: 0.05 });
-  playTone({ freq: 659.25, type: 'sine', duration: 0.22, gain: 0.04, delay: 0.1 });
+  tone({ freq: 987.8, type: 'square', dur: 0.07, gain: 0.045 });
+  tone({ freq: 1318.5, type: 'square', dur: 0.24, gain: 0.045, at: 0.07 });
+  buzz(18);
 }
 
-/** Delicate glass tick when toggling private inbox */
 export function playInboxPeek() {
-  playTone({ freq: 680, endFreq: 560, type: 'sine', duration: 0.05, gain: 0.038, attack: 0.004 });
+  tone({ freq: 880, to: 1100, type: 'sine', dur: 0.06, gain: 0.08 });
 }
 
-/** Subtle atmospheric cue when round summary appears */
+export function playTabSwitch() {
+  tone({ freq: 760, type: 'sine', dur: 0.05, gain: 0.08 });
+}
+
+export function playCountTick() {
+  tone({ freq: 1200, type: 'sine', dur: 0.03, gain: 0.05 });
+}
+
+/** Mood sting for the round summary */
 export function playRoundClimate(level) {
   if (level === 'peace') {
-    // Warm serene major triad arpeggio
-    playTone({ freq: 392.0, type: 'sine', duration: 0.35, gain: 0.05, delay: 0 });
-    playTone({ freq: 493.88, type: 'sine', duration: 0.4, gain: 0.048, delay: 0.09 });
-    playTone({ freq: 587.33, type: 'sine', duration: 0.5, gain: 0.045, delay: 0.18 });
+    seq([523.25, 659.25, 783.99, 1046.5], { step: 0.09, dur: 0.22, gain: 0.09 });
     return;
   }
-
-  if (level === 'chaos') {
-    // Low tense obsidian chord
-    playTone({ freq: 130.81, type: 'triangle', duration: 0.55, gain: 0.075, delay: 0 });
-    playTone({ freq: 155.56, type: 'sine', duration: 0.5, gain: 0.055, delay: 0.04 });
-    playTone({ freq: 185.0, type: 'sine', duration: 0.55, gain: 0.05, delay: 0.09 });
+  if (level === 'low') {
+    tone({ freq: 392, type: 'triangle', dur: 0.18, gain: 0.1 });
+    tone({ freq: 369.99, type: 'triangle', dur: 0.3, gain: 0.1, at: 0.16 });
     return;
   }
-
-  // Subtle intrigue minor interval for low/medium betrayal counts
-  playTone({ freq: 293.66, type: 'sine', duration: 0.32, gain: 0.055, delay: 0 });
-  playTone({ freq: 349.23, type: 'triangle', duration: 0.38, gain: 0.045, delay: 0.11 });
+  if (level === 'medium') {
+    tone({ freq: 220, type: 'triangle', dur: 0.22, gain: 0.14 });
+    tone({ freq: 207.65, type: 'triangle', dur: 0.4, gain: 0.14, at: 0.22 });
+    buzz(30);
+    return;
+  }
+  // chaos — sad trombone "wah wah wah waaah"
+  [311.13, 293.66, 277.18].forEach((f, i) =>
+    tone({ freq: f, type: 'sawtooth', dur: 0.26, gain: 0.05, at: i * 0.28 })
+  );
+  tone({ freq: 261.63, to: 246.94, type: 'sawtooth', dur: 0.7, gain: 0.05, at: 0.84 });
+  buzz(60);
 }
 
-/** Golden ceremonial chime when entering the Conciliation Round */
+/** Magical harp sweep for the Conciliation Round */
 export function playConciliationCue() {
-  playTone({ freq: 440.0, type: 'sine', duration: 0.35, gain: 0.05, delay: 0 });
-  playTone({ freq: 554.37, type: 'sine', duration: 0.38, gain: 0.048, delay: 0.09 });
-  playTone({ freq: 659.25, type: 'sine', duration: 0.45, gain: 0.048, delay: 0.18 });
-  playTone({ freq: 880.0, type: 'sine', duration: 0.55, gain: 0.035, delay: 0.27 });
+  seq([523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5], {
+    type: 'sine',
+    step: 0.05,
+    dur: 0.35,
+    gain: 0.07,
+  });
 }
 
-/** Vault opening dramatic chord for Final Verdict */
+/** Victory fanfare when opening the vault */
 export function playVaultOpen() {
-  playFilteredNoise({ duration: 0.16, gain: 0.03, filterFreq: 900 });
-  playTone({ freq: 196.0, type: 'triangle', duration: 0.65, gain: 0.065, delay: 0.03 });
-  playTone({ freq: 293.66, type: 'sine', duration: 0.65, gain: 0.05, delay: 0.12 });
-  playTone({ freq: 392.0, type: 'sine', duration: 0.7, gain: 0.048, delay: 0.22 });
-  playTone({ freq: 493.88, type: 'sine', duration: 0.85, gain: 0.045, delay: 0.32 });
-}
-
-/** Crisp feather tick when switching Truth Matrix round tabs */
-export function playTabSwitch() {
-  playTone({ freq: 600, endFreq: 480, type: 'sine', duration: 0.035, gain: 0.035, attack: 0.003 });
+  whoosh({ dur: 0.3, gain: 0.05, from: 300, to: 2000 });
+  const notes = [392, 523.25, 659.25];
+  notes.forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.14, gain: 0.11, at: 0.1 + i * 0.11 }));
+  tone({ freq: 783.99, type: 'triangle', dur: 0.7, gain: 0.11, at: 0.45 });
+  tone({ freq: 523.25, type: 'sine', dur: 0.7, gain: 0.07, at: 0.45 });
+  tone({ freq: 659.25, type: 'sine', dur: 0.7, gain: 0.06, at: 0.45 });
+  buzz(40);
 }

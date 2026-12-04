@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Heart, Sparkle, Star } from 'lucide-react';
 import { GAME_STATE, useGame } from './context/GameContext';
 import FloatingControls from './components/FloatingControls';
 import GameSetup from './components/GameSetup';
@@ -7,99 +8,76 @@ import VotingScreen from './components/VotingScreen';
 import RoundSummary from './components/RoundSummary';
 import FinalVerdict from './components/FinalVerdict';
 
+// Rich, harmonious gradient per phase (top → bottom)
 const THEMES = {
-  setup: {
-    bg: '#F5F0E6',
-    auraTop: 'rgba(214, 188, 146, 0.34)',
-    auraBottom: 'rgba(181, 198, 184, 0.28)',
-    dark: false,
-  },
-  1: {
-    bg: '#ECEFE9',
-    auraTop: 'rgba(167, 194, 175, 0.36)',
-    auraBottom: 'rgba(222, 207, 180, 0.25)',
-    dark: false,
-  },
-  2: {
-    bg: '#EAEFF4',
-    auraTop: 'rgba(164, 187, 212, 0.36)',
-    auraBottom: 'rgba(205, 198, 214, 0.22)',
-    dark: false,
-  },
-  3: {
-    bg: '#F3EAEA',
-    auraTop: 'rgba(216, 173, 173, 0.36)',
-    auraBottom: 'rgba(225, 200, 176, 0.24)',
-    dark: false,
-  },
-  4: {
-    bg: '#EEEAF4',
-    auraTop: 'rgba(186, 170, 214, 0.36)',
-    auraBottom: 'rgba(212, 178, 190, 0.24)',
-    dark: false,
-  },
-  5: {
-    bg: '#F5EBDA',
-    auraTop: 'rgba(222, 182, 108, 0.42)',
-    auraBottom: 'rgba(216, 169, 126, 0.26)',
-    dark: false,
-  },
-  verdict: {
-    bg: '#141316',
-    auraTop: 'rgba(212, 168, 83, 0.16)',
-    auraBottom: 'rgba(120, 105, 140, 0.14)',
-    dark: true,
-  },
+  setup: ['#6A5AE0', '#4433B0'],
+  1: ['#4A8FE7', '#2F5BC0'],
+  2: ['#2BB394', '#17807A'],
+  3: ['#E8698A', '#B4436C'],
+  4: ['#8A63D8', '#5A41AC'],
+  5: ['#F2A93B', '#D5702A'],
+  verdict: ['#2C2062', '#140E32'],
 };
 
-function getTheme(gameState, currentRound) {
+function getTheme(gameState, round) {
   if (gameState === GAME_STATE.SETUP) return THEMES.setup;
   if (gameState === GAME_STATE.FINAL_VERDICT) return THEMES.verdict;
-  return THEMES[currentRound] || THEMES.setup;
+  return THEMES[round] || THEMES.setup;
 }
+
+// Soft decorative shapes floating in the background
+const DECOR = [
+  { Icon: Star, top: '9%', left: '7%', size: 22, delay: '0s' },
+  { Icon: Sparkle, top: '18%', left: '86%', size: 26, delay: '-3s' },
+  { Icon: Heart, top: '58%', left: '4%', size: 18, delay: '-6s' },
+  { Icon: Star, top: '76%', left: '88%', size: 16, delay: '-2s' },
+  { Icon: Sparkle, top: '90%', left: '14%', size: 20, delay: '-5s' },
+  { Icon: Heart, top: '40%', left: '92%', size: 14, delay: '-8s' },
+];
 
 export default function App() {
   const { gameState, currentRound, currentPlayer } = useGame();
-  const theme = getTheme(gameState, currentRound);
+  const [top, bottom] = getTheme(gameState, currentRound);
 
   useEffect(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute('content', theme.bg);
-    }
-  }, [theme.bg]);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', top);
+  }, [top]);
 
   const viewKey = `${gameState}-${currentRound}-${currentPlayer?.id ?? 'none'}`;
 
   return (
     <div
-      style={{ backgroundColor: theme.bg }}
-      className={`relative min-h-[100dvh] w-full overflow-x-clip transition-colors duration-1000 ease-in-out ${
-        theme.dark ? 'text-stone-100' : 'text-stone-900'
-      }`}
+      className="relative min-h-[100dvh] w-full overflow-x-clip text-white transition-colors duration-700"
+      style={{ backgroundColor: top }}
     >
-      {/* Subtle atmospheric radial light — replaces harsh moving stripes */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-      >
+      {/* Background layers */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0">
+        {/* Bottom tone (color transitions smoothly, gradient via mask) */}
         <div
-          className="animate-ambient absolute -top-32 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full blur-3xl transition-colors duration-1000"
+          className="absolute inset-0 transition-colors duration-700"
           style={{
-            background: `radial-gradient(circle, ${theme.auraTop} 0%, transparent 70%)`,
+            backgroundColor: bottom,
+            maskImage: 'linear-gradient(to bottom, transparent 0%, black 85%)',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent 0%, black 85%)',
           }}
         />
-        <div
-          className="animate-ambient absolute -bottom-36 left-1/2 h-[26rem] w-[26rem] -translate-x-1/2 rounded-full blur-3xl transition-colors duration-1000"
-          style={{
-            animationDelay: '-8s',
-            background: `radial-gradient(circle, ${theme.auraBottom} 0%, transparent 70%)`,
-          }}
-        />
-        <div className="bg-salon-grain absolute inset-0" />
+        {/* Top glow */}
+        <div className="absolute -top-40 left-1/2 h-[30rem] w-[30rem] -translate-x-1/2 rounded-full bg-white/15 blur-3xl" />
+        <div className="bg-dots absolute inset-0" />
+        {DECOR.map(({ Icon, top: t, left, size, delay }, i) => (
+          <Icon
+            key={i}
+            className="animate-drift absolute fill-white/10 text-white/10"
+            style={{ top: t, left, width: size, height: size, animationDelay: delay }}
+            strokeWidth={0}
+          />
+        ))}
       </div>
 
-      <FloatingControls darkSurface={theme.dark} />
+      <FloatingControls />
 
       <main
         key={viewKey}

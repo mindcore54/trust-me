@@ -1,33 +1,36 @@
 import { useEffect, useState } from 'react';
-import {
-  Check,
-  Eye,
-  EyeOff,
-  Handshake,
-  Sparkles,
-  Swords,
-} from 'lucide-react';
+import { Eye, EyeOff, Handshake, Swords } from 'lucide-react';
 import { useGame } from '../context/GameContext';
-import {
-  CONCILIATION_ROUND,
-  VOTE,
-  formatSignedPoints,
-} from '../utils/scoring';
-import {
-  playConfirm,
-  playInboxPeek,
-  playVoteTap,
-} from '../utils/sound';
+import { CONCILIATION_ROUND, VOTE, formatSignedPoints } from '../utils/scoring';
+import { playConfirm, playInboxPeek, playVoteTap } from '../utils/sound';
+import { Avatar, GameButton, Pill } from './ui';
+
+/**
+ * ANTI-SPY RULES (do not change):
+ * - CONFÍO on top, TRAICIONO below, stacked in the right column → thumb only moves vertically.
+ * - Both buttons share the exact same selected style (ink fill + sunken) and the same sound.
+ */
+function VoteButton({ selected, onClick, icon: Icon, label, height }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`btn-3d-sm font-display flex w-full items-center justify-center gap-1.5 rounded-xl text-[15px] font-semibold tracking-wide ${height} ${
+        selected
+          ? 'is-pressed bg-ink text-white [--edge:#0E0820]'
+          : 'bg-mist text-ink/45 [--edge:#DCD7EA]'
+      }`}
+    >
+      <Icon className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+      {label}
+    </button>
+  );
+}
 
 export default function VotingScreen() {
-  const {
-    currentRound,
-    currentPlayer,
-    currentRivals,
-    showPrivateScore,
-    getPrivateInbox,
-    submitPlayerVotes,
-  } = useGame();
+  const { currentRound, currentPlayer, currentRivals, showPrivateScore, getPrivateInbox, submitPlayerVotes } =
+    useGame();
 
   const [selections, setSelections] = useState({});
   const [inboxVisible, setInboxVisible] = useState(false);
@@ -40,190 +43,132 @@ export default function VotingScreen() {
   if (!currentPlayer) return null;
 
   const isConciliation = currentRound === CONCILIATION_ROUND;
-  const inbox =
-    showPrivateScore && currentRound >= 2
-      ? getPrivateInbox(currentPlayer.id)
-      : null;
+  const inbox = showPrivateScore && currentRound >= 2 ? getPrivateInbox(currentPlayer.id) : null;
 
   const rivalCount = currentRivals.length;
   const votedCount = Object.keys(selections).length;
   const allVoted = rivalCount > 0 && votedCount === rivalCount;
 
-  const handleVote = (rivalId, choice) => {
-    // Anti-Spy Audio: identical neutral sound for TRUST and BETRAY
+  const vote = (rivalId, choice) => {
     playVoteTap();
-    setSelections((prev) => ({
-      ...prev,
-      [rivalId]: choice,
-    }));
+    setSelections((prev) => ({ ...prev, [rivalId]: choice }));
   };
 
-  const handleToggleInbox = () => {
-    playInboxPeek();
-    setInboxVisible((v) => !v);
-  };
+  // Density so 3–5 rivals always fit in 100dvh without scrolling
+  const dense = rivalCount >= 5;
+  const btnHeight = dense ? 'h-[34px]' : 'h-[38px]';
+  const gap = dense ? 'gap-2.5' : rivalCount === 4 ? 'gap-3' : 'gap-4';
+  const avatarSize = dense ? 42 : 48;
 
-  const handleConfirm = () => {
-    if (!allVoted) return;
-    playConfirm();
-    submitPlayerVotes(currentPlayer.id, selections);
-  };
-
-  // Dynamic compact sizing so 3, 4, or 5 rivals ALWAYS fit within 100dvh with zero scroll
-  const isCompact = rivalCount >= 5;
-  const listGapClass =
-    rivalCount >= 5 ? 'gap-2' : rivalCount === 4 ? 'gap-2.5' : 'gap-3.5';
-  const cardPaddingClass = isCompact
-    ? 'rounded-2xl px-3.5 py-2'
-    : 'rounded-[1.35rem] px-4 py-2.5';
-  const btnHeightClass = isCompact ? 'h-8' : 'h-9';
-
-  const betrayalText = (count) => {
-    if (count === 0) return '0 te traicionaron';
-    if (count === 1) return '1 te traicionó';
-    return `${count} te traicionaron`;
-  };
+  const betrayalText = (n) => (n === 0 ? 'nadie te traicionó' : n === 1 ? '1 te traicionó' : `${n} te traicionaron`);
 
   return (
-    <div className="animate-screen-in flex h-[100dvh] flex-col justify-between overflow-hidden px-4 py-3">
-      {/* Compact Header (right padding clears floating audio+fullscreen pill) */}
-      <header className="shrink-0 pr-24">
-        <div className="flex items-center gap-2">
-          {isConciliation ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-stone-900 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-[#E9C988] uppercase">
-              <Sparkles className="h-2.5 w-2.5" />
-              Ronda Final · Conciliación
-            </span>
-          ) : (
-            <span className="inline-flex items-center rounded-full border border-stone-900/10 bg-[#FFFCF8]/85 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] text-stone-600 uppercase">
-              Ronda {currentRound}
-            </span>
-          )}
-          <span className="text-[11px] font-medium text-stone-500">
-            Decisión privada
-          </span>
-        </div>
-
-        <h1 className="font-display mt-0.5 truncate text-[1.45rem] leading-tight font-semibold tracking-[-0.015em] text-stone-900">
+    <div className="flex h-[100dvh] flex-col overflow-hidden px-4 pt-3 pb-4">
+      {/* Header (right padding clears floating controls) */}
+      <header className="animate-rise shrink-0 pr-[100px]">
+        {isConciliation ? (
+          <Pill tone="ink">✨ Ronda final</Pill>
+        ) : (
+          <Pill>Ronda {currentRound}</Pill>
+        )}
+        <h1 className="font-display text-lift mt-1.5 truncate text-[28px] leading-tight font-bold">
           Turno de {currentPlayer.name}
         </h1>
+        <p className="text-sm font-bold text-white/75">Elige en secreto para cada jugador</p>
       </header>
 
-      {/* Discrete Private Inbox Pill (hidden by default, Round 2+) */}
+      {/* Private inbox (hidden by default) */}
       {inbox && (
-        <div className="mt-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleToggleInbox}
-            className="flex w-full items-center justify-between gap-2 rounded-2xl border border-stone-900/8 bg-[#FFFCF8]/85 px-3.5 py-2 text-left text-xs shadow-2xs backdrop-blur-sm transition hover:bg-[#FFFCF8] active:scale-[0.99]"
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              {inboxVisible ? (
-                <EyeOff className="h-3.5 w-3.5 shrink-0 text-stone-500" strokeWidth={2} />
-              ) : (
-                <Eye className="h-3.5 w-3.5 shrink-0 text-stone-500" strokeWidth={2} />
-              )}
-              {inboxVisible ? (
-                <span className="truncate text-[11px] font-semibold tabular-nums text-stone-800">
-                  Puntaje: {inbox.totalScore} pts · Anterior:{' '}
-                  {formatSignedPoints(inbox.lastRoundDelta)} pts (
-                  {betrayalText(inbox.lastRoundBetrayalsReceived)})
-                </span>
-              ) : (
-                <span className="text-xs font-medium text-stone-500">
-                  Buzón privado oculto · Toca para ver
-                </span>
-              )}
-            </div>
-            <span className="shrink-0 rounded-full bg-stone-900/[0.06] px-2 py-0.5 text-[10px] font-semibold text-stone-600">
-              {inboxVisible ? 'Ocultar' : 'Ver'}
+        <button
+          type="button"
+          onClick={() => {
+            playInboxPeek();
+            setInboxVisible((v) => !v);
+          }}
+          className="mt-2.5 flex w-full shrink-0 items-center gap-2.5 rounded-2xl bg-black/15 px-3.5 py-2.5 text-left ring-1 ring-white/15 backdrop-blur-sm transition active:scale-[0.99]"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/20">
+            {inboxVisible ? (
+              <EyeOff className="h-4 w-4" strokeWidth={2.5} />
+            ) : (
+              <Eye className="h-4 w-4" strokeWidth={2.5} />
+            )}
+          </span>
+          {inboxVisible ? (
+            <span className="min-w-0 flex-1 text-[13px] leading-tight font-bold">
+              <span className="font-display text-base">{inbox.totalScore} pts</span>
+              <span className="text-white/75">
+                {' '}
+                · Ronda anterior {formatSignedPoints(inbox.lastRoundDelta)} ({betrayalText(inbox.lastRoundBetrayalsReceived)})
+              </span>
             </span>
-          </button>
-        </div>
+          ) : (
+            <span className="flex-1 text-sm font-bold text-white/80">Tu buzón privado · toca para ver</span>
+          )}
+        </button>
       )}
 
-      {/* Rival Cards — 2 Columns (Left: Avatar+Name, Right: Vertical TRUST / BETRAY) */}
-      <section
-        aria-label="Decisiones por rival"
-        className={`my-2 flex min-h-0 flex-1 flex-col justify-center ${listGapClass}`}
-      >
-        {currentRivals.map((rival) => {
+      {/* Rival cards */}
+      <section aria-label="Decisiones por rival" className={`flex min-h-0 flex-1 flex-col justify-center py-3 ${gap}`}>
+        {currentRivals.map((rival, i) => {
           const choice = selections[rival.id];
-          const isTrust = choice === VOTE.TRUST;
-          const isBetray = choice === VOTE.BETRAY;
-
           return (
             <div
               key={rival.id}
-              className={`surface-paper flex items-center justify-between gap-3 ${cardPaddingClass}`}
+              className="card animate-rise flex items-center justify-between gap-3 rounded-[1.4rem] py-2.5 pr-2.5 pl-3 text-ink"
+              style={{ animationDelay: `${60 + i * 50}ms` }}
             >
-              {/* Left Column: Avatar + Rival Name */}
               <div className="flex min-w-0 items-center gap-3">
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold tracking-wide ring-1 ${rival.avatarBg} ${rival.avatarText} ${rival.avatarRing}`}
-                >
-                  {rival.initials}
-                </span>
-                <div className="min-w-0">
-                  <p className="font-display truncate text-[17px] leading-snug font-semibold text-stone-900">
-                    {rival.name}
-                  </p>
-                </div>
+                <Avatar player={rival} size={avatarSize} />
+                <span className="font-display truncate text-[19px] font-semibold">{rival.name}</span>
               </div>
-
-              {/* Right Column: Vertically Stacked Neutral Anti-Spy Buttons */}
               <div className="flex w-36 shrink-0 flex-col gap-1.5">
-                <button
-                  type="button"
-                  aria-pressed={isTrust}
-                  onClick={() => handleVote(rival.id, VOTE.TRUST)}
-                  className={`flex ${btnHeightClass} w-full items-center justify-center gap-1.5 rounded-xl text-[11px] font-bold tracking-[0.08em] uppercase transition-all duration-150 select-none active:scale-[0.97] ${
-                    isTrust
-                      ? 'border border-stone-900 bg-stone-900 text-stone-50 shadow-sm'
-                      : 'border border-stone-900/12 bg-white text-stone-400 hover:border-stone-900/25 hover:text-stone-600'
-                  }`}
-                >
-                  <Handshake className="h-3.5 w-3.5 shrink-0" strokeWidth={2.1} />
-                  <span>Confío</span>
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={isBetray}
-                  onClick={() => handleVote(rival.id, VOTE.BETRAY)}
-                  className={`flex ${btnHeightClass} w-full items-center justify-center gap-1.5 rounded-xl text-[11px] font-bold tracking-[0.08em] uppercase transition-all duration-150 select-none active:scale-[0.97] ${
-                    isBetray
-                      ? 'border border-stone-900 bg-stone-900 text-stone-50 shadow-sm'
-                      : 'border border-stone-900/12 bg-white text-stone-400 hover:border-stone-900/25 hover:text-stone-600'
-                  }`}
-                >
-                  <Swords className="h-3.5 w-3.5 shrink-0" strokeWidth={2.1} />
-                  <span>Traiciono</span>
-                </button>
+                <VoteButton
+                  selected={choice === VOTE.TRUST}
+                  onClick={() => vote(rival.id, VOTE.TRUST)}
+                  icon={Handshake}
+                  label="Confío"
+                  height={btnHeight}
+                />
+                <VoteButton
+                  selected={choice === VOTE.BETRAY}
+                  onClick={() => vote(rival.id, VOTE.BETRAY)}
+                  icon={Swords}
+                  label="Traiciono"
+                  height={btnHeight}
+                />
               </div>
             </div>
           );
         })}
       </section>
 
-      {/* Fixed Footer */}
-      <footer className="shrink-0 pt-1">
-        <p className="mb-1.5 text-center text-[11px] font-medium text-stone-500">
-          Toca cualquier opción para cambiar antes de sellar
-        </p>
-        <button
-          type="button"
-          onClick={handleConfirm}
+      {/* Footer */}
+      <footer className="shrink-0">
+        <div className="mb-2.5 flex items-center justify-center gap-1.5">
+          {currentRivals.map((r) => (
+            <span
+              key={r.id}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                selections[r.id] ? 'w-6 bg-white' : 'w-2 bg-white/35'
+              }`}
+            />
+          ))}
+        </div>
+        <GameButton
+          size="md"
           disabled={!allVoted}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-stone-900 px-5 py-3.5 text-xs font-semibold tracking-[0.12em] text-stone-50 uppercase shadow-lg shadow-stone-900/15 transition hover:bg-stone-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
+          onClick={() => {
+            if (!allVoted) return;
+            playConfirm();
+            submitPlayerVotes(currentPlayer.id, selections);
+          }}
         >
-          <Check className="h-4 w-4 shrink-0" strokeWidth={2.4} />
-          <span>
-            {allVoted
-              ? 'Confirmar decisiones'
-              : `Elige por todos (${votedCount}/${rivalCount})`}
-          </span>
-        </button>
+          {allVoted ? 'Confirmar decisiones' : `Elige por todos (${votedCount}/${rivalCount})`}
+        </GameButton>
+        <p className="mt-2 text-center text-xs font-bold text-white/65">
+          Puedes cambiar cualquier voto antes de confirmar
+        </p>
       </footer>
     </div>
   );

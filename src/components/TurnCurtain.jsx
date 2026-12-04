@@ -1,103 +1,91 @@
-import { Lock, MessageCircle, Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { CONCILIATION_ROUND } from '../utils/scoring';
 import { playReveal } from '../utils/sound';
+import { Avatar, GameButton, Pill } from './ui';
 
 export default function TurnCurtain() {
-  const {
-    currentRound,
-    totalRounds,
-    turnIndex,
-    roundTurnOrder,
-    currentPlayer,
-    revealVoting,
-  } = useGame();
+  const { currentRound, totalRounds, turnIndex, roundTurnOrder, currentPlayer, revealVoting } =
+    useGame();
 
   if (!currentPlayer) return null;
-
   const isConciliation = currentRound === CONCILIATION_ROUND;
 
-  const handleReveal = () => {
-    playReveal();
-    revealVoting();
-  };
-
   return (
-    <div className="animate-screen-in flex flex-1 flex-col justify-between px-5 pt-16 pb-7">
-      {/* Round Header */}
-      <header className="flex flex-col items-center gap-2.5 text-center">
+    <div className="flex flex-1 flex-col px-5 pt-16 pb-7">
+      {/* Round + turn tracker */}
+      <header className="animate-rise flex flex-col items-center gap-3">
         {isConciliation ? (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#C9A05B]/40 bg-stone-900 px-4 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-[#E9C988] uppercase shadow-md">
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            <span>Ronda 5 · Conciliación (+5 mutuo)</span>
-          </div>
+          <Pill tone="ink">✨ Ronda final · Conciliación</Pill>
         ) : (
-          <div className="inline-flex items-center gap-2 rounded-full border border-stone-900/10 bg-[#FFFCF8]/85 px-4 py-1.5 text-[11px] font-semibold tracking-[0.18em] text-stone-700 uppercase shadow-2xs backdrop-blur-sm">
-            <span>
-              Ronda {currentRound} de {totalRounds}
-            </span>
-          </div>
+          <Pill>
+            Ronda {currentRound} de {totalRounds}
+          </Pill>
         )}
 
-        {/* Turn Progress Dots */}
         <div className="flex items-center gap-1.5" aria-label={`Turno ${turnIndex + 1} de ${roundTurnOrder.length}`}>
-          {roundTurnOrder.map((p, idx) => (
-            <span
-              key={p.id}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                idx === turnIndex
-                  ? 'w-5 bg-stone-900'
-                  : idx < turnIndex
-                    ? 'w-1.5 bg-stone-900/40'
-                    : 'w-1.5 bg-stone-900/15'
-              }`}
-            />
-          ))}
+          {roundTurnOrder.map((p, idx) => {
+            const done = idx < turnIndex;
+            const current = idx === turnIndex;
+            return (
+              <div key={p.id} className="relative">
+                <Avatar
+                  player={p}
+                  size={current ? 34 : 28}
+                  className={`transition-all ${current ? 'ring-[3px] ring-sun' : done ? 'opacity-45' : 'opacity-80'}`}
+                />
+                {done && (
+                  <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-ink">
+                    <Check className="h-2.5 w-2.5" strokeWidth={4} />
+                  </span>
+                )}
+              </div>
+            );
+          })}
         </div>
       </header>
 
-      {/* Anti-Spy Neutral Curtain Card */}
-      <section className="surface-paper animate-card-in my-auto rounded-[2rem] px-7 py-9 text-center">
-        <div
-          className={`mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-full text-2xl font-bold tracking-wide ring-2 ring-offset-4 ring-offset-[#FFFCF8] ${currentPlayer.avatarBg} ${currentPlayer.avatarText} ${currentPlayer.avatarRing}`}
-        >
-          {currentPlayer.initials}
-        </div>
-
-        <p className="text-[11px] font-semibold tracking-[0.2em] text-stone-400 uppercase">
-          Pasa el teléfono a
-        </p>
-
-        <h1 className="font-display mt-2 break-words text-[2.5rem] leading-tight font-semibold tracking-[-0.02em] text-stone-900">
-          {currentPlayer.name}
-        </h1>
-
-        <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full border border-stone-900/8 bg-stone-900/[0.03] px-4 py-2 text-xs font-medium text-stone-600">
-          <MessageCircle className="h-3.5 w-3.5 shrink-0 text-stone-400" strokeWidth={2} />
-          <span>Negocien en la mesa antes de revelar</span>
-        </div>
-
-        {isConciliation && (
-          <div className="mt-4 rounded-2xl border border-[#C9A05B]/30 bg-[#FDF7EA] px-4 py-2.5 text-[11px] font-medium text-[#7C5418]">
-            Última ronda · Confianza mutua{' '}
-            <strong className="font-bold">+5/+5</strong> · Traición{' '}
-            <strong className="font-bold">+3/-3</strong>
+      {/* Hand-off card */}
+      <section className="flex flex-1 flex-col items-center justify-center py-6">
+        <div className="card animate-pop relative w-full rounded-[2rem] px-6 pt-16 pb-7 text-center text-ink">
+          <div className="absolute -top-14 left-1/2 -translate-x-1/2">
+            <div className="animate-float rounded-full bg-white p-2 shadow-[0_6px_0_rgba(20,10,50,0.14)]">
+              <Avatar player={currentPlayer} size={104} />
+            </div>
           </div>
-        )}
+
+          <p className="text-sm font-extrabold tracking-widest text-ink-soft uppercase">
+            Pasa el teléfono a
+          </p>
+          <h1 className="font-display mt-1 text-[44px] leading-tight font-bold break-words">
+            {currentPlayer.name}
+          </h1>
+
+          <div className="relative mx-auto mt-5 w-fit max-w-full rounded-2xl bg-mist px-4 py-3 text-sm font-bold text-ink-soft">
+            🗣️ Negocien, prometan o amenacen antes de revelar
+          </div>
+
+          {isConciliation && (
+            <div className="mt-3 rounded-2xl bg-sun/25 px-4 py-2.5 text-sm font-bold text-ink">
+              Confiar juntos paga <b>+5</b> · Traicionar paga <b>+3</b>
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Reveal CTA */}
-      <footer className="animate-card-in" style={{ '--stagger': 1 }}>
-        <button
-          type="button"
-          onClick={handleReveal}
-          className="flex w-full items-center justify-center gap-2.5 rounded-full bg-stone-900 px-6 py-4 text-sm font-semibold tracking-[0.1em] text-stone-50 uppercase shadow-lg shadow-stone-900/15 transition hover:bg-stone-800 active:scale-[0.98]"
+      <footer className="animate-rise" style={{ animationDelay: '120ms' }}>
+        <GameButton
+          onClick={() => {
+            playReveal();
+            revealVoting();
+          }}
         >
-          <Lock className="h-4 w-4 shrink-0 text-stone-300" strokeWidth={2.2} />
-          <span className="truncate">
-            Soy {currentPlayer.name}, revelar
-          </span>
-        </button>
+          <span className="truncate">Soy {currentPlayer.name}, revelar</span>
+          <span aria-hidden="true">👀</span>
+        </GameButton>
+        <p className="mt-3 text-center text-xs font-bold text-white/70">
+          Que nadie más mire la pantalla
+        </p>
       </footer>
     </div>
   );

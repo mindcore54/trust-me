@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState, useCallback } from 'react';
 import {
+  AVATAR_EMOJIS,
   AVATAR_PALETTE,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -21,16 +22,22 @@ export const GAME_STATE = {
 
 const GameContext = createContext(null);
 
-function createPlayer(name, paletteIndex) {
-  const palette = AVATAR_PALETTE[paletteIndex % AVATAR_PALETTE.length];
+function pickEmoji(existingPlayers) {
+  const used = new Set(existingPlayers.map((p) => p.emoji));
+  const free = AVATAR_EMOJIS.filter((e) => !used.has(e));
+  const pool = free.length ? free : AVATAR_EMOJIS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function createPlayer(name, paletteIndex, emoji) {
+  const idx = paletteIndex % AVATAR_PALETTE.length;
   return {
     id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name: name.trim(),
     initials: getInitials(name),
-    avatarBg: palette.bg,
-    avatarText: palette.text,
-    avatarRing: palette.ring,
-    paletteIndex: paletteIndex % AVATAR_PALETTE.length,
+    color: AVATAR_PALETTE[idx],
+    emoji,
+    paletteIndex: idx,
   };
 }
 
@@ -63,7 +70,7 @@ export function GameProvider({ children }) {
         paletteIndex++;
       }
 
-      const newPlayer = createPlayer(trimmed, paletteIndex);
+      const newPlayer = createPlayer(trimmed, paletteIndex, pickEmoji(players));
       setPlayers((prev) => [...prev, newPlayer]);
       return { ok: true };
     },

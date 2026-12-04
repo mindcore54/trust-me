@@ -9,12 +9,17 @@ export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 6;
 
 export const AVATAR_PALETTE = [
-  { bg: 'bg-[#EED9D4]', text: 'text-[#6D332B]', ring: 'ring-[#DFC0B9]' }, // Terracotta blush
-  { bg: 'bg-[#D7E4DC]', text: 'text-[#284738]', ring: 'ring-[#BCD2C5]' }, // Botanical sage
-  { bg: 'bg-[#DAE3EE]', text: 'text-[#273E59]', ring: 'ring-[#C0D0E3]' }, // Slate mist
-  { bg: 'bg-[#EFE2C6]', text: 'text-[#5E441A]', ring: 'ring-[#E1CCA0]' }, // Champagne ochre
-  { bg: 'bg-[#E4DCF0]', text: 'text-[#432E63]', ring: 'ring-[#CFC2E3]' }, // Dusty plum
-  { bg: 'bg-[#E9DFD3]', text: 'text-[#543E29]', ring: 'ring-[#D8C8B6]' }, // Warm sandstone
+  '#FFC2CC', // Rose
+  '#FFE29A', // Butter
+  '#A9EBCF', // Mint
+  '#B3DDF7', // Sky
+  '#D9CCFF', // Lilac
+  '#FFCFA6', // Peach
+];
+
+export const AVATAR_EMOJIS = [
+  '🦊', '🐸', '🐼', '🐙', '🦄', '🐯', '🐵', '🐨',
+  '🦁', '🐷', '🐰', '🐲', '👽', '🤖', '🐧', '🦉',
 ];
 
 export function getInitials(name) {
