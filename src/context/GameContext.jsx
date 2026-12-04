@@ -51,7 +51,7 @@ export function GameProvider({ children }) {
   const [history, setHistory] = useState([]);
 
   const addPlayer = useCallback(
-    (rawName) => {
+    (rawName, customEmoji) => {
       const trimmed = rawName.trim();
       if (!trimmed) return { ok: false, error: 'Escribe un nombre.' };
       if (players.length >= MAX_PLAYERS) {
@@ -70,12 +70,19 @@ export function GameProvider({ children }) {
         paletteIndex++;
       }
 
-      const newPlayer = createPlayer(trimmed, paletteIndex, pickEmoji(players));
+      const chosenEmoji = customEmoji || pickEmoji(players);
+      const newPlayer = createPlayer(trimmed, paletteIndex, chosenEmoji);
       setPlayers((prev) => [...prev, newPlayer]);
       return { ok: true };
     },
     [players]
   );
+
+  const updatePlayerEmoji = useCallback((playerId, emoji) => {
+    setPlayers((prev) =>
+      prev.map((p) => (p.id === playerId ? { ...p, emoji } : p))
+    );
+  }, []);
 
   const removePlayer = useCallback((playerId) => {
     setPlayers((prev) => prev.filter((p) => p.id !== playerId));
@@ -206,6 +213,7 @@ export function GameProvider({ children }) {
     finalVerdict,
     canStartGame,
     addPlayer,
+    updatePlayerEmoji,
     removePlayer,
     startGame,
     revealVoting,
