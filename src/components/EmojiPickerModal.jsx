@@ -79,7 +79,7 @@ export default function EmojiPickerModal({
                 }}
                 aria-label={taken ? `${emoji} (ya usado)` : `Elegir ${emoji}`}
                 aria-pressed={selected}
-                className={`flex h-12 items-center justify-center rounded-2xl text-2xl transition ${
+                className={`flex h-11 items-center justify-center rounded-2xl text-2xl transition ${
                   selected
                     ? 'btn-3d-sm bg-sun ring-2 ring-ink [--edge:#D99A1E] active:scale-90'
                     : taken
