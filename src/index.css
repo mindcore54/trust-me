@@ -1,36 +1,112 @@
 @import "tailwindcss";
 
-@keyframes move-stripes {
+@theme {
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+@keyframes screen-in {
   0% {
-    background-position: 0 0;
+    opacity: 0;
+    transform: translateY(10px);
   }
   100% {
-    background-position: 56.57px 56.57px;
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-@utility bg-moving-stripes {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.22) 0px,
-    rgba(255, 255, 255, 0.22) 20px,
-    transparent 20px,
-    transparent 40px
-  );
-  background-size: 56.57px 56.57px;
-  animation: move-stripes 4s linear infinite;
+@keyframes card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes number-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(8px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.02) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes ambient-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(0, 12px, 0) scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 45, "WONK" 0;
+}
+
+@utility animate-screen-in {
+  animation: screen-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility animate-card-in {
+  animation: card-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 60ms);
+}
+
+@utility animate-number-pop {
+  animation: number-pop 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility animate-ambient {
+  animation: ambient-breathe 16s ease-in-out infinite;
+}
+
+@utility bg-salon-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+@utility surface-paper {
+  background-color: rgba(255, 252, 248, 0.94);
+  border: 1px solid rgba(28, 25, 23, 0.08);
+  box-shadow:
+    0 1px 2px rgba(28, 25, 23, 0.04),
+    0 12px 32px -12px rgba(28, 25, 23, 0.12);
 }
 
 @layer base {
   html,
   body {
-    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
-      BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--font-sans);
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   button {
     touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-screen-in,
+  .animate-card-in,
+  .animate-number-pop,
+  .animate-ambient {
+    animation: none !important;
   }
 }

@@ -5,11 +5,16 @@ Party game *mobile-first* de engaño social y estrategia psicológica basado en 
 ## Características principales
 
 - **Negación plausible:** Sin tablas públicas por ronda ni fugas por puntaje privado. Al cierre de cada ronda solo se anuncia el clima global anónimo de la mesa.
-- **UX Anti-Espías:**
+- **Dirección de arte editorial:**
+  - Tipografía **Fraunces** (serif display) + **DM Sans** (`tabular-nums`) sobre superficies de papel marfil y tinta cálida.
+  - Iluminación ambiental suave y grano fino de papel que evoluciona sutilmente en cada ronda hasta abrir la bóveda del **Juicio Final** en modo obsidiana y champagne dorado.
+  - Animaciones fluidas de entrada y controles flotantes de sonido + pantalla completa en la esquina superior derecha.
+- **Blindaje Anti-Espías (visual y auditivo):**
   - Cortina neutral entre turnos (*"Pasa el teléfono a..."*).
   - Botones **CONFÍO** y **TRAICIONO** apilados verticalmente a la derecha de cada tarjeta para eliminar movimientos laterales delatores del pulgar.
-  - Selección en tono oscuro neutro idéntico (`bg-slate-900 text-white`) para evitar delación cromática por reflejo de pantalla.
-  - Layout adaptado a `100dvh` sin scroll durante la votación (3 a 5 rivales) y botón de pantalla completa en la esquina superior derecha.
+  - Selección en tono oscuro neutro idéntico (`bg-stone-900 text-stone-50`) para evitar delación cromática por reflejo de pantalla.
+  - Motor de sonido Web Audio táctil donde **CONFÍO** y **TRAICIONO** emiten exactamente el mismo clic neutro para impedir delación por oído.
+  - Layout adaptado a `100dvh` sin scroll durante la votación (3 a 5 rivales).
 - **Economía en 5 rondas:**
   - **Rondas 1–4 (Dilema Clásico):** Confianza mutua `+3/+3`, Traición solitaria `+5/-3`, Traición mutua `-1/-1`.
   - **Ronda 5 (La Conciliación):** Confianza mutua `+5/+5`, Traición solitaria `+3/-3`, Traición mutua `-1/-1`.
@@ -18,7 +23,8 @@ Party game *mobile-first* de engaño social y estrategia psicológica basado en 
 ## Stack
 
 - React + Vite
-- Tailwind CSS v4 (con rayas diagonales animadas `.bg-moving-stripes` y ciclo de colores pastel por ronda)
+- Tailwind CSS v4
+- Web Audio API (sonidos táctiles sintetizados sin archivos externos)
 - Lucide React
 
 ## Desarrollo local

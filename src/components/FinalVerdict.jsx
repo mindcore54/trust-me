@@ -16,6 +16,7 @@ import {
   VOTE,
   formatSignedPoints,
 } from '../utils/scoring';
+import { playReveal, playTabSwitch, playTap } from '../utils/sound';
 
 const AWARD_ICONS = {
   mastermind: Crown,
@@ -50,97 +51,98 @@ export default function FinalVerdict() {
   const isTieForFirst = winners.length > 1;
 
   return (
-    <div className="flex flex-1 flex-col gap-5 px-4 pt-12 pb-8">
-      {/* Header */}
+    <div className="animate-screen-in flex flex-1 flex-col gap-5 px-5 pt-16 pb-10">
+      {/* Dark Vault Masthead */}
       <header className="text-center">
-        <div className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1 text-xs font-extrabold tracking-wider text-white uppercase shadow-sm">
-          <Trophy className="h-3.5 w-3.5 text-amber-300" />
+        <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#D4A853]/35 bg-[#D4A853]/12 px-3.5 py-1 text-[10px] font-semibold tracking-[0.2em] text-[#E9C988] uppercase">
+          <Trophy className="h-3 w-3" />
           Juicio Final · Bóveda Abierta
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+
+        <h1 className="font-display animate-number-pop text-4xl leading-tight font-semibold tracking-[-0.02em] text-[#FBF7F0]">
           {isTieForFirst
-            ? '¡Empate en la cima!'
-            : `¡${winners[0]?.player.name} gana!`}
+            ? 'Empate en la cima'
+            : `${winners[0]?.player.name} gana`}
         </h1>
-        <p className="mt-1 text-xs font-bold text-slate-700">
+
+        <p className="mt-1.5 text-xs font-medium text-stone-400 tabular-nums">
           {isTieForFirst
             ? `${winners.map((w) => w.player.name).join(' y ')} empatan con ${winners[0]?.score} pts`
-            : `Victoria definitiva con ${winners[0]?.score} puntos tras 5 rondas`}
+            : `Victoria tras 5 rondas con ${winners[0]?.score > 0 ? `+${winners[0]?.score}` : winners[0]?.score} puntos`}
         </p>
       </header>
 
-      {/* Podium & Complete Ranking */}
-      <section className="rounded-3xl bg-white p-5 shadow-lg">
-        <h2 className="mb-3 text-xs font-extrabold tracking-wider text-slate-500 uppercase">
+      {/* Podium & Full Ranking */}
+      <section
+        className="animate-card-in rounded-[1.75rem] border border-white/10 bg-[#1D1B20]/90 p-5 shadow-2xl backdrop-blur-md"
+        style={{ '--stagger': 1 }}
+      >
+        <h2 className="mb-3.5 text-[10px] font-bold tracking-[0.2em] text-stone-400 uppercase">
           Podio y Ranking Final
         </h2>
 
-        <ol className="space-y-2.5">
+        <ol className="space-y-2">
           {ranking.map((entry) => {
             const isFirst = entry.rank === 1;
             return (
               <li
                 key={entry.player.id}
-                className={`flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 ${
+                className={`flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 transition ${
                   isFirst
-                    ? 'bg-slate-900 text-white shadow-md'
-                    : 'border border-slate-100 bg-slate-50 text-slate-900'
+                    ? 'border border-[#D4A853]/40 bg-gradient-to-r from-[#2A251D] to-[#231F1B] text-[#FBF7F0] shadow-md'
+                    : 'border border-white/[0.06] bg-white/[0.03] text-stone-200'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${
                       isFirst
-                        ? 'bg-amber-300 text-slate-900'
-                        : 'bg-white text-slate-700 ring-1 ring-slate-200'
+                        ? 'bg-[#D4A853] text-stone-950'
+                        : 'bg-white/[0.07] text-stone-400'
                     }`}
                   >
                     #{entry.rank}
                   </span>
 
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${entry.player.avatarBg} ${entry.player.avatarText}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tracking-wide ${entry.player.avatarBg} ${entry.player.avatarText}`}
                   >
                     {entry.player.initials}
                   </span>
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-extrabold">
+                      <span className="font-display truncate text-[15px] font-semibold">
                         {entry.player.name}
                       </span>
                       {entry.isTied && (
                         <span
-                          className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${
+                          className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase ${
                             isFirst
-                              ? 'bg-white/20 text-white'
-                              : 'bg-slate-200 text-slate-700'
+                              ? 'bg-[#D4A853]/25 text-[#E9C988]'
+                              : 'bg-white/10 text-stone-400'
                           }`}
                         >
                           Empate
                         </span>
                       )}
                     </div>
-                    <p
-                      className={`text-[11px] font-semibold ${
-                        isFirst ? 'text-slate-300' : 'text-slate-500'
-                      }`}
-                    >
+                    <p className="text-[11px] text-stone-400 tabular-nums">
                       {entry.trustsMade} confianzas · {entry.betrayalsMade}{' '}
                       traiciones
                     </p>
                   </div>
                 </div>
 
-                <div className="shrink-0 text-right">
-                  <span className="text-lg font-extrabold">
-                    {entry.score > 0 ? `+${entry.score}` : entry.score}
-                  </span>
+                <div className="shrink-0 text-right tabular-nums">
                   <span
-                    className={`ml-0.5 text-[11px] font-bold ${
-                      isFirst ? 'text-slate-300' : 'text-slate-500'
+                    className={`font-display text-xl font-semibold ${
+                      isFirst ? 'text-[#E9C988]' : 'text-stone-100'
                     }`}
                   >
+                    {entry.score > 0 ? `+${entry.score}` : entry.score}
+                  </span>
+                  <span className="ml-1 text-[10px] font-semibold text-stone-500 uppercase">
                     pts
                   </span>
                 </div>
@@ -151,45 +153,57 @@ export default function FinalVerdict() {
       </section>
 
       {/* Automatic Table Titles */}
-      <section className="rounded-3xl bg-white p-5 shadow-lg">
-        <h2 className="mb-3 text-xs font-extrabold tracking-wider text-slate-500 uppercase">
+      <section
+        className="animate-card-in rounded-[1.75rem] border border-white/10 bg-[#1D1B20]/90 p-5 shadow-2xl backdrop-blur-md"
+        style={{ '--stagger': 2 }}
+      >
+        <h2 className="mb-3.5 text-[10px] font-bold tracking-[0.2em] text-stone-400 uppercase">
           Títulos de la Mesa
         </h2>
 
         <div className="grid grid-cols-2 gap-2.5">
           {awards.map((award) => {
             const Icon = AWARD_ICONS[award.id] || Trophy;
+            const isMastermind = award.id === 'mastermind';
             return (
               <div
                 key={award.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50 p-3.5"
+                className={`flex flex-col justify-between rounded-2xl border p-3.5 ${
+                  isMastermind
+                    ? 'border-[#D4A853]/30 bg-[#26211A]/80'
+                    : 'border-white/[0.07] bg-white/[0.03]'
+                }`}
               >
                 <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-white">
-                      <Icon className="h-4 w-4" strokeWidth={2.3} />
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                        isMastermind
+                          ? 'bg-[#D4A853]/20 text-[#E9C988]'
+                          : 'bg-white/[0.08] text-stone-200'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={2} />
                     </span>
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-200">
+                    <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-stone-300">
                       {award.valueLabel}
                     </span>
                   </div>
-                  <h3 className="text-xs font-extrabold text-slate-900">
+                  <h3 className="font-display text-sm font-semibold text-[#FBF7F0]">
                     {award.title}
                   </h3>
-                  <p className="text-[10px] font-semibold text-slate-500">
+                  <p className="mt-0.5 text-[10px] text-stone-400">
                     {award.subtitle}
                   </p>
                 </div>
 
-                <div className="mt-2.5 border-t border-slate-200/70 pt-2">
+                <div className="mt-3 border-t border-white/[0.07] pt-2">
                   {award.players.length > 0 ? (
-                    <p className="truncate text-xs font-extrabold text-slate-900">
+                    <p className="truncate text-xs font-semibold text-stone-100">
                       {award.players.map((p) => p.name).join(', ')}
                     </p>
                   ) : (
-                    <p className="text-xs font-semibold text-slate-400">
-                      {award.emptyText}
-                    </p>
+                    <p className="text-xs text-stone-500">{award.emptyText}</p>
                   )}
                 </div>
               </div>
@@ -199,13 +213,16 @@ export default function FinalVerdict() {
       </section>
 
       {/* Truth Matrix (Interactive R1 - R5 Inspector) */}
-      <section className="rounded-3xl bg-white p-5 shadow-lg">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-xs font-extrabold tracking-wider text-slate-500 uppercase">
+      <section
+        className="animate-card-in rounded-[1.75rem] border border-white/10 bg-[#1D1B20]/90 p-5 shadow-2xl backdrop-blur-md"
+        style={{ '--stagger': 3 }}
+      >
+        <div className="mb-3.5 flex items-center justify-between gap-2">
+          <h2 className="text-[10px] font-bold tracking-[0.2em] text-stone-400 uppercase">
             Matriz de la Verdad
           </h2>
           {activeRoundData && (
-            <span className="text-[11px] font-bold text-slate-500">
+            <span className="text-[11px] font-medium text-stone-400 tabular-nums">
               {activeRoundData.totalBetrayals}{' '}
               {activeRoundData.totalBetrayals === 1 ? 'traición' : 'traiciones'}
             </span>
@@ -213,7 +230,7 @@ export default function FinalVerdict() {
         </div>
 
         {/* Round Selector Tabs */}
-        <div className="mb-3.5 grid grid-cols-5 gap-1.5 rounded-2xl bg-slate-100 p-1">
+        <div className="mb-3.5 grid grid-cols-5 gap-1 rounded-2xl bg-black/35 p-1">
           {history.map((r) => {
             const active = r.round === selectedRound;
             const isR5 = r.round === CONCILIATION_ROUND;
@@ -221,18 +238,21 @@ export default function FinalVerdict() {
               <button
                 key={r.round}
                 type="button"
-                onClick={() => setSelectedRound(r.round)}
-                className={`flex items-center justify-center gap-0.5 rounded-xl py-2 text-xs font-extrabold transition ${
+                onClick={() => {
+                  playTabSwitch();
+                  setSelectedRound(r.round);
+                }}
+                className={`flex items-center justify-center gap-0.5 rounded-xl py-2 text-xs font-semibold tabular-nums transition ${
                   active
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#FBF7F0] text-stone-950 shadow-sm'
+                    : 'text-stone-400 hover:text-stone-200'
                 }`}
               >
                 <span>R{r.round}</span>
                 {isR5 && (
                   <Sparkles
-                    className={`h-3 w-3 ${
-                      active ? 'text-amber-300' : 'text-amber-500'
+                    className={`h-2.5 w-2.5 ${
+                      active ? 'text-[#A6741F]' : 'text-[#D4A853]'
                     }`}
                   />
                 )}
@@ -242,9 +262,9 @@ export default function FinalVerdict() {
         </div>
 
         {activeRoundData?.isConciliation && (
-          <div className="mb-3 flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-900">
+          <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-[#D4A853]/25 bg-[#D4A853]/10 px-3 py-1.5 text-[11px] font-medium text-[#E9C988]">
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            <span>Ronda de la Conciliación (+5 confianza mutua)</span>
+            <span>Ronda de la Conciliación (+5 por confianza mutua)</span>
           </div>
         )}
 
@@ -262,26 +282,26 @@ export default function FinalVerdict() {
               return (
                 <div
                   key={`${pair.playerAId}-${pair.playerBId}`}
-                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5"
+                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5"
                 >
-                  {/* Player A side */}
+                  {/* Player A */}
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold ${pA.avatarBg} ${pA.avatarText}`}
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${pA.avatarBg} ${pA.avatarText}`}
                       >
                         {pA.initials}
                       </span>
-                      <span className="truncate text-xs font-extrabold text-slate-900">
+                      <span className="truncate text-xs font-semibold text-stone-100">
                         {pA.name}
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center gap-1.5">
+                    <div className="mt-1.5 flex items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
+                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
                           aBetrayed
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-emerald-100 text-emerald-900'
+                            ? 'bg-rose-400/18 text-rose-200'
+                            : 'bg-emerald-400/15 text-emerald-200'
                         }`}
                       >
                         {aBetrayed ? (
@@ -292,10 +312,10 @@ export default function FinalVerdict() {
                         {aBetrayed ? 'Traicionó' : 'Confió'}
                       </span>
                       <span
-                        className={`text-[11px] font-extrabold ${
+                        className={`text-[11px] font-bold tabular-nums ${
                           pair.pointsA >= 0
-                            ? 'text-emerald-700'
-                            : 'text-rose-600'
+                            ? 'text-[#E9C988]'
+                            : 'text-rose-300'
                         }`}
                       >
                         {formatSignedPoints(pair.pointsA)}
@@ -303,38 +323,38 @@ export default function FinalVerdict() {
                     </div>
                   </div>
 
-                  {/* Center divider */}
-                  <span className="text-[10px] font-extrabold text-slate-300 uppercase">
+                  {/* Divider */}
+                  <span className="font-display text-[11px] italic text-stone-600">
                     vs
                   </span>
 
-                  {/* Player B side */}
+                  {/* Player B */}
                   <div className="min-w-0 text-right">
                     <div className="flex items-center justify-end gap-1.5">
-                      <span className="truncate text-xs font-extrabold text-slate-900">
+                      <span className="truncate text-xs font-semibold text-stone-100">
                         {pB.name}
                       </span>
                       <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold ${pB.avatarBg} ${pB.avatarText}`}
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${pB.avatarBg} ${pB.avatarText}`}
                       >
                         {pB.initials}
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center justify-end gap-1.5">
+                    <div className="mt-1.5 flex items-center justify-end gap-1.5">
                       <span
-                        className={`text-[11px] font-extrabold ${
+                        className={`text-[11px] font-bold tabular-nums ${
                           pair.pointsB >= 0
-                            ? 'text-emerald-700'
-                            : 'text-rose-600'
+                            ? 'text-[#E9C988]'
+                            : 'text-rose-300'
                         }`}
                       >
                         {formatSignedPoints(pair.pointsB)}
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
+                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
                           bBetrayed
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-emerald-100 text-emerald-900'
+                            ? 'bg-rose-400/18 text-rose-200'
+                            : 'bg-emerald-400/15 text-emerald-200'
                         }`}
                       >
                         {bBetrayed ? (
@@ -354,23 +374,29 @@ export default function FinalVerdict() {
       </section>
 
       {/* Play Again Actions */}
-      <footer className="flex flex-col gap-2.5">
+      <footer className="animate-card-in flex flex-col gap-2.5" style={{ '--stagger': 4 }}>
         <button
           type="button"
-          onClick={playAgainSamePlayers}
-          className="flex w-full items-center justify-center gap-2 rounded-3xl bg-slate-900 px-6 py-4 text-sm font-extrabold tracking-wide text-white shadow-xl transition active:scale-[0.98]"
+          onClick={() => {
+            playReveal();
+            playAgainSamePlayers();
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FBF7F0] px-6 py-4 text-xs font-bold tracking-[0.12em] text-stone-950 uppercase shadow-lg transition hover:bg-white active:scale-[0.98]"
         >
-          <RotateCcw className="h-4 w-4" strokeWidth={2.5} />
-          <span>JUGAR DE NUEVO (MISMOS JUGADORES)</span>
+          <RotateCcw className="h-4 w-4" strokeWidth={2.2} />
+          <span>Jugar de nuevo · Mismo grupo</span>
         </button>
 
         <button
           type="button"
-          onClick={backToSetup}
-          className="flex w-full items-center justify-center gap-2 rounded-3xl bg-white px-6 py-3.5 text-sm font-extrabold tracking-wide text-slate-900 shadow-md transition active:scale-[0.98]"
+          onClick={() => {
+            playTap();
+            backToSetup();
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-6 py-3.5 text-xs font-semibold tracking-[0.12em] text-stone-200 uppercase transition hover:bg-white/[0.1] active:scale-[0.98]"
         >
-          <Users className="h-4 w-4" strokeWidth={2.4} />
-          <span>VOLVER A CONFIGURACIÓN</span>
+          <Users className="h-4 w-4" strokeWidth={2} />
+          <span>Cambiar jugadores</span>
         </button>
       </footer>
     </div>
