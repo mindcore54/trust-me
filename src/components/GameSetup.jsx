@@ -1,12 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import { useGame } from '../context/GameContext';
-import {
-  AVATAR_EMOJIS,
-  AVATAR_PALETTE,
-  MAX_PLAYERS,
-  MIN_PLAYERS,
-} from '../utils/scoring';
+import { MAX_PLAYERS, MIN_PLAYERS } from '../utils/scoring';
 import {
   playAddPlayer,
   playRemovePlayer,
@@ -36,18 +31,6 @@ function Points({ value }) {
   );
 }
 
-function getNextFreeEmoji(players) {
-  const used = new Set(players.map((p) => p.emoji));
-  return AVATAR_EMOJIS.find((e) => !used.has(e)) || AVATAR_EMOJIS[0];
-}
-
-function getNextFreeColor(players) {
-  const used = new Set(players.map((p) => p.paletteIndex));
-  let idx = 0;
-  while (used.has(idx) && idx < AVATAR_PALETTE.length) idx++;
-  return AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
-}
-
 export default function GameSetup() {
   const {
     players,
@@ -59,26 +42,15 @@ export default function GameSetup() {
   } = useGame();
 
   const [nameInput, setNameInput] = useState('');
-  const [draftEmoji, setDraftEmoji] = useState(() => getNextFreeEmoji(players));
-  const [pickerTarget, setPickerTarget] = useState(null); // null | { mode: 'draft' } | { mode: 'player', id }
+  const [pickerPlayerId, setPickerPlayerId] = useState(null);
   const [error, setError] = useState('');
   const [rulesOpen, setRulesOpen] = useState(false);
   const [rulesTab, setRulesTab] = useState('classic');
   const inputRef = useRef(null);
 
-  const nextColor = useMemo(() => getNextFreeColor(players), [players]);
-
-  // If the current draft emoji was just taken by an added player, advance automatically
-  useEffect(() => {
-    const taken = players.some((p) => p.emoji === draftEmoji);
-    if (taken) {
-      setDraftEmoji(getNextFreeEmoji(players));
-    }
-  }, [players, draftEmoji]);
-
   const handleAdd = (e) => {
     e.preventDefault();
-    const res = addPlayer(nameInput, draftEmoji);
+    const res = addPlayer(nameInput);
     if (!res.ok) {
       setError(res.error);
       playTap();
@@ -100,20 +72,17 @@ export default function GameSetup() {
   const slots = Array.from({ length: MAX_PLAYERS }, (_, i) => players[i] || null);
   const isFull = players.length >= MAX_PLAYERS;
 
-  const activePickerPlayer =
-    pickerTarget?.mode === 'player'
-      ? players.find((p) => p.id === pickerTarget.id) || null
-      : null;
+  const activePickerPlayer = useMemo(
+    () => players.find((p) => p.id === pickerPlayerId) || null,
+    [players, pickerPlayerId]
+  );
 
   const usedByOthers = useMemo(() => {
-    if (!pickerTarget) return new Set();
-    if (pickerTarget.mode === 'draft') {
-      return new Set(players.map((p) => p.emoji));
-    }
+    if (!pickerPlayerId) return new Set();
     return new Set(
-      players.filter((p) => p.id !== pickerTarget.id).map((p) => p.emoji)
+      players.filter((p) => p.id !== pickerPlayerId).map((p) => p.emoji)
     );
-  }, [pickerTarget, players]);
+  }, [pickerPlayerId, players]);
 
   return (
     <div className="flex flex-1 flex-col gap-5 px-5 pt-16 pb-7">
@@ -147,23 +116,7 @@ export default function GameSetup() {
           </span>
         </div>
 
-        <form onSubmit={handleAdd} className="flex items-center gap-2">
-          {/* Tappable draft emoji avatar */}
-          <button
-            type="button"
-            disabled={isFull}
-            onClick={() => {
-              playTap();
-              setPickerTarget({ mode: 'draft' });
-            }}
-            aria-label="Elegir emoji del jugador"
-            title="Cambiar emoji"
-            className="btn-3d-sm relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl [--edge:rgba(20,10,50,0.16)] disabled:opacity-45"
-            style={{ backgroundColor: nextColor }}
-          >
-            <span className="leading-none">{draftEmoji}</span>
-          </button>
-
+        <form onSubmit={handleAdd} className="flex gap-2">
           <input
             ref={inputRef}
             type="text"
@@ -177,7 +130,7 @@ export default function GameSetup() {
             maxLength={14}
             autoComplete="off"
             enterKeyHint="done"
-            className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-line bg-mist px-3.5 text-base font-bold text-ink placeholder:font-semibold placeholder:text-ink-soft/60 transition focus:border-ink-soft/50 focus:bg-white focus:outline-none disabled:opacity-50"
+            className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-line bg-mist px-4 text-base font-bold text-ink placeholder:font-semibold placeholder:text-ink-soft/60 transition focus:border-ink-soft/50 focus:bg-white focus:outline-none disabled:opacity-50"
           />
 
           <button
@@ -204,7 +157,7 @@ export default function GameSetup() {
                   type="button"
                   onClick={() => {
                     playTap();
-                    setPickerTarget({ mode: 'player', id: player.id });
+                    setPickerPlayerId(player.id);
                   }}
                   aria-label={`Cambiar emoji de ${player.name}`}
                   className="rounded-full transition active:scale-90"
@@ -247,7 +200,7 @@ export default function GameSetup() {
 
         {players.length > 0 && (
           <p className="mt-3 text-center text-[11px] font-bold text-ink-soft/70">
-            Toca cualquier avatar para cambiar su emoji
+            Toca un avatar para cambiar su emoji
           </p>
         )}
       </section>
@@ -347,35 +300,19 @@ export default function GameSetup() {
         )}
       </footer>
 
-      {/* Emoji Picker Modal */}
-      {pickerTarget && (
+      {/* Emoji Picker Modal (only for added players) */}
+      {activePickerPlayer && (
         <EmojiPickerModal
-          title={
-            pickerTarget.mode === 'draft'
-              ? 'Tu avatar'
-              : `Avatar de ${activePickerPlayer?.name ?? ''}`
-          }
-          currentEmoji={
-            pickerTarget.mode === 'draft'
-              ? draftEmoji
-              : activePickerPlayer?.emoji ?? draftEmoji
-          }
-          avatarColor={
-            pickerTarget.mode === 'draft'
-              ? nextColor
-              : activePickerPlayer?.color ?? nextColor
-          }
+          title={`Avatar de ${activePickerPlayer.name}`}
+          currentEmoji={activePickerPlayer.emoji}
+          avatarColor={activePickerPlayer.color}
           usedByOthers={usedByOthers}
           onSelect={(emoji) => {
             playAddPlayer();
-            if (pickerTarget.mode === 'draft') {
-              setDraftEmoji(emoji);
-            } else if (activePickerPlayer) {
-              updatePlayerEmoji(activePickerPlayer.id, emoji);
-            }
-            setPickerTarget(null);
+            updatePlayerEmoji(activePickerPlayer.id, emoji);
+            setPickerPlayerId(null);
           }}
-          onClose={() => setPickerTarget(null)}
+          onClose={() => setPickerPlayerId(null)}
         />
       )}
     </div>
