@@ -4,6 +4,7 @@ import { CONCILIATION_ROUND, TOTAL_ROUNDS, getRoundClimate } from '../utils/scor
 import {
   playConciliationCue,
   playCountTick,
+  playReveal,
   playRoundClimate,
   playTap,
   playVaultOpen,
@@ -12,9 +13,13 @@ import { GameButton, Pill } from './ui';
 
 const CLIMATE_EMOJI = { peace: '😇', low: '🤨', medium: '😈', chaos: '💀' };
 
-function useCountUp(target, duration = 800) {
+function useCountUp(target, active, duration = 800) {
   const [value, setValue] = useState(0);
   useEffect(() => {
+    if (!active) {
+      setValue(0);
+      return undefined;
+    }
     if (target === 0) {
       setValue(0);
       return undefined;
@@ -35,23 +40,28 @@ function useCountUp(target, duration = 800) {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [target, duration]);
+  }, [target, active, duration]);
   return value;
 }
 
 export default function RoundSummary() {
   const { currentRound, latestRoundSummary, advanceAfterSummary } = useGame();
+  const [revealed, setRevealed] = useState(false);
 
   const totalBetrayals = latestRoundSummary?.totalBetrayals ?? 0;
   const totalVotes = latestRoundSummary?.totalVotes ?? 0;
   const climate = getRoundClimate(totalBetrayals, totalVotes);
-  const shown = useCountUp(totalBetrayals);
+  const shown = useCountUp(totalBetrayals, revealed);
 
   useEffect(() => {
-    if (!latestRoundSummary) return undefined;
+    setRevealed(false);
+  }, [latestRoundSummary?.round]);
+
+  useEffect(() => {
+    if (!latestRoundSummary || !revealed) return undefined;
     const id = setTimeout(() => playRoundClimate(climate.level), 850);
     return () => clearTimeout(id);
-  }, [latestRoundSummary?.round, climate.level]);
+  }, [latestRoundSummary?.round, revealed, climate.level]);
 
   if (!latestRoundSummary) return null;
 
@@ -60,6 +70,11 @@ export default function RoundSummary() {
   const pct = totalVotes > 0 ? Math.round((totalBetrayals / totalVotes) * 100) : 0;
   const intense = climate.level === 'medium' || climate.level === 'chaos';
 
+  const reveal = () => {
+    playReveal();
+    setRevealed(true);
+  };
+
   const advance = () => {
     if (isFinal) playVaultOpen();
     else if (nextIsConciliation) playConciliationCue();
@@ -67,13 +82,56 @@ export default function RoundSummary() {
     advanceAfterSummary();
   };
 
+  if (!revealed) {
+    return (
+      <div className="flex flex-1 flex-col px-5 pt-16 pb-7">
+        <header className="animate-rise flex flex-col items-center gap-2 text-center">
+          <Pill>
+            {isFinal ? '✨ Última ronda cerrada' : `Fin de la ronda ${currentRound} de ${TOTAL_ROUNDS}`}
+          </Pill>
+        </header>
+
+        <div className="flex flex-1 flex-col items-center justify-center py-6">
+          <section className="card animate-pop relative w-full rounded-[2rem] px-6 pt-16 pb-8 text-center text-ink">
+            <div className="absolute -top-12 left-1/2 -translate-x-1/2">
+              <div className="animate-float flex h-[96px] w-[96px] items-center justify-center rounded-full bg-white text-5xl shadow-[0_6px_0_rgba(20,10,50,0.14)]">
+                🫣
+              </div>
+            </div>
+
+            <p className="text-xs font-extrabold tracking-widest text-ink-soft uppercase">
+              Votos sellados
+            </p>
+            <h1 className="font-display mt-1 text-[40px] leading-tight font-bold">
+              ¡Todos votaron!
+            </h1>
+
+            <div className="mx-auto mt-5 rounded-2xl bg-mist px-4 py-3.5 text-sm font-bold text-ink-soft">
+              📱 Pongan el teléfono al centro de la mesa para que todos vean al mismo tiempo
+            </div>
+
+            <p className="mt-4 text-sm font-extrabold text-ink-soft/80">
+              ¿Paz absoluta o lluvia de puñaladas?
+            </p>
+          </section>
+        </div>
+
+        <footer className="animate-rise" style={{ animationDelay: '150ms' }}>
+          <GameButton onClick={reveal} className="animate-breathe">
+            🥁 Revelar traiciones
+          </GameButton>
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col px-5 pt-16 pb-7">
       <header className="animate-rise flex flex-col items-center gap-2 text-center">
         <Pill>
           Fin de la ronda {currentRound} de {TOTAL_ROUNDS}
         </Pill>
-        <p className="text-sm font-bold text-white/75">📱 Pongan el teléfono al centro</p>
+        <p className="text-sm font-bold text-white/75">👀 Mírense a las caras</p>
       </header>
 
       <div className="flex flex-1 flex-col justify-center gap-4 py-6">
