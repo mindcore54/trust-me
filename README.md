@@ -1,6 +1,6 @@
 # Confía en Mí (Edición Pass & Play)
 
-Party game *mobile-first* de engaño social y estrategia psicológica basado en el Dilema del Prisionero iterado. Diseñado para **4 a 6 jugadores** en un solo dispositivo (100% frontend, sin servidor ni salas).
+Party game *mobile-first* de engaño social y estrategia psicológica basado en el Dilema del Prisionero iterado. Diseñado para **3 a 6 jugadores** en un solo dispositivo (100% frontend, sin servidor ni salas).
 
 ## Características principales
 
@@ -14,7 +14,7 @@ Party game *mobile-first* de engaño social y estrategia psicológica basado en 
   - Botones **CONFÍO** y **TRAICIONO** apilados verticalmente a la derecha de cada tarjeta para eliminar movimientos laterales delatores del pulgar.
   - Selección en tono oscuro neutro idéntico (`bg-ink text-white` hundido) para evitar delación cromática por reflejo de pantalla.
   - Motor de sonido Web Audio sintetizado donde **CONFÍO** y **TRAICIONO** emiten exactamente el mismo sonido y vibración neutra.
-  - Layout adaptado a `100dvh` sin scroll durante la votación (3 a 5 rivales).
+  - Layout adaptado a `100dvh` sin scroll durante la votación (2 a 5 rivales).
 - **Economía en 5 rondas:**
   - **Rondas 1–4 (Dilema Clásico):** Confianza mutua `+3/+3`, Traición solitaria `+5/-3`, Traición mutua `-1/-1`.
   - **Ronda 5 (La Conciliación):** Confianza mutua `+5/+5`, Traición solitaria `+3/-3`, Traición mutua `-1/-1`.

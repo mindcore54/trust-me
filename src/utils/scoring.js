@@ -5,7 +5,7 @@ export const VOTE = {
 
 export const TOTAL_ROUNDS = 5;
 export const CONCILIATION_ROUND = 5;
-export const MIN_PLAYERS = 4;
+export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 6;
 
 export const AVATAR_PALETTE = [

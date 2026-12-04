@@ -1,12 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MIN_PLAYERS,
   VOTE,
   computeFinalVerdict,
   evaluateRound,
   getRoundTurnOrder,
   scorePair,
 } from './scoring.js';
+
+test('supports 3-player games cleanly', () => {
+  assert.equal(MIN_PLAYERS, 3);
+  const trio = [
+    { id: '1', name: 'Ana' },
+    { id: '2', name: 'Beto' },
+    { id: '3', name: 'Cami' },
+  ];
+  const votes = {
+    1: { 2: VOTE.TRUST, 3: VOTE.BETRAY },
+    2: { 1: VOTE.TRUST, 3: VOTE.TRUST },
+    3: { 1: VOTE.TRUST, 2: VOTE.TRUST },
+  };
+  const r1 = evaluateRound(trio, votes, 1);
+  assert.equal(r1.pairs.length, 3);
+  assert.equal(r1.totalVotes, 6);
+  assert.equal(r1.totalBetrayals, 1);
+  assert.equal(r1.playerStats['1'].delta, 8); // +3 + +5
+  assert.equal(r1.playerStats['2'].delta, 6); // +3 + +3
+  assert.equal(r1.playerStats['3'].delta, 0); // -3 + +3
+});
 
 test('scorePair follows Classic Matrix on rounds 1 to 4', () => {
   for (const round of [1, 2, 3, 4]) {
