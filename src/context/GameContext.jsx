@@ -70,7 +70,10 @@ export function GameProvider({ children }) {
         paletteIndex++;
       }
 
-      const chosenEmoji = customEmoji || pickEmoji(players);
+      const emojiTaken =
+        customEmoji && players.some((p) => p.emoji === customEmoji);
+      const chosenEmoji =
+        customEmoji && !emojiTaken ? customEmoji : pickEmoji(players);
       const newPlayer = createPlayer(trimmed, paletteIndex, chosenEmoji);
       setPlayers((prev) => [...prev, newPlayer]);
       return { ok: true };
@@ -79,9 +82,12 @@ export function GameProvider({ children }) {
   );
 
   const updatePlayerEmoji = useCallback((playerId, emoji) => {
-    setPlayers((prev) =>
-      prev.map((p) => (p.id === playerId ? { ...p, emoji } : p))
-    );
+    setPlayers((prev) => {
+      if (prev.some((p) => p.id !== playerId && p.emoji === emoji)) {
+        return prev;
+      }
+      return prev.map((p) => (p.id === playerId ? { ...p, emoji } : p));
+    });
   }, []);
 
   const removePlayer = useCallback((playerId) => {

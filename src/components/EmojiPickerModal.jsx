@@ -73,15 +73,18 @@ export default function EmojiPickerModal({
               <button
                 key={emoji}
                 type="button"
-                onClick={() => onSelect(emoji)}
-                aria-label={`Elegir ${emoji}`}
+                disabled={taken}
+                onClick={() => {
+                  if (!taken) onSelect(emoji);
+                }}
+                aria-label={taken ? `${emoji} (ya usado)` : `Elegir ${emoji}`}
                 aria-pressed={selected}
-                className={`flex h-12 items-center justify-center rounded-2xl text-2xl transition active:scale-90 ${
+                className={`flex h-12 items-center justify-center rounded-2xl text-2xl transition ${
                   selected
-                    ? 'btn-3d-sm bg-sun ring-2 ring-ink [--edge:#D99A1E]'
+                    ? 'btn-3d-sm bg-sun ring-2 ring-ink [--edge:#D99A1E] active:scale-90'
                     : taken
-                      ? 'bg-mist/60 opacity-45 hover:opacity-80'
-                      : 'bg-mist hover:bg-line/70'
+                      ? 'cursor-not-allowed bg-mist/70 opacity-35 grayscale'
+                      : 'bg-mist hover:bg-line/70 active:scale-90'
                 }`}
               >
                 <span className="leading-none">{emoji}</span>
